@@ -1,0 +1,466 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Goodwill Calculators</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .calculator {
+            width: 360px;
+            padding: 20px;
+        }
+
+        .display {
+            height: 150px;
+            color: white;
+            font-size: 70px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            padding: 10px;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        button {
+            width: 70px;
+            height: 70px;
+            border: none;
+            border-radius: 50%;
+            font-size: 28px;
+            cursor: pointer;
+            background: #333333;
+            color: white;
+            transition: transform 0.08s, opacity 0.08s;
+        }
+
+            button:active {
+                transform: scale(0.90);
+                opacity: 0.7;
+            }
+
+            /* AC, +/-, % */
+            button:nth-child(1),
+            button:nth-child(2),
+            button:nth-child(3) {
+                background: #a5a5a5;
+                color: black;
+            }
+
+            /* Orange operator buttons */
+            button:nth-child(4),
+            button:nth-child(8),
+            button:nth-child(12),
+            button:nth-child(16),
+            button:nth-child(19) {
+                background: #ff9500;
+                color: white;
+            }
+
+        /* Zero button */
+        .zero {
+            grid-column: span 2;
+            width: 150px;
+            border-radius: 40px;
+            text-align: left;
+            padding-left: 28px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="calculator">
+
+        <div class="display">0</div>
+
+        <div class="buttons">
+
+            <button>AC</button>
+            <button>+/-</button>
+            <button>%</button>
+            <button>÷</button>
+
+            <button>7</button>
+            <button>8</button>
+            <button>9</button>
+            <button>×</button>
+
+            <button>4</button>
+            <button>5</button>
+            <button>6</button>
+            <button>−</button>
+
+            <button>1</button>
+            <button>2</button>
+            <button>3</button>
+            <button>+</button>
+
+            <button class="zero">0</button>
+            <button>.</button>
+            <button>=</button>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        // ==============================
+        // CALCULATOR VARIABLES
+        // ==============================
+
+        const display = document.querySelector(".display");
+        const buttons = document.querySelectorAll("button");
+
+        let currentValue = "0";
+        let previousValue = null;
+        let operator = null;
+        let waitingForNewValue = false;
+
+
+        // ==============================
+        // UPDATE DISPLAY
+        // ==============================
+
+        function updateDisplay() {
+            display.textContent = currentValue;
+        }
+
+
+        // ==============================
+        // NUMBER INPUT
+        // ==============================
+
+        function inputNumber(number) {
+
+            if (currentValue === "Error") {
+                currentValue = number;
+                waitingForNewValue = false;
+                updateDisplay();
+                return;
+            }
+
+            if (waitingForNewValue) {
+
+                currentValue = number;
+                waitingForNewValue = false;
+
+            } else {
+
+                if (currentValue === "0") {
+                    currentValue = number;
+                } else {
+                    currentValue += number;
+                }
+
+            }
+
+            updateDisplay();
+        }
+
+
+        // ==============================
+        // DECIMAL
+        // ==============================
+
+        function inputDecimal() {
+
+            if (currentValue === "Error") {
+                currentValue = "0.";
+                waitingForNewValue = false;
+                updateDisplay();
+                return;
+            }
+
+            if (waitingForNewValue) {
+
+                currentValue = "0.";
+                waitingForNewValue = false;
+
+                updateDisplay();
+                return;
+            }
+
+            if (!currentValue.includes(".")) {
+
+                currentValue += ".";
+
+            }
+
+            updateDisplay();
+        }
+
+
+        // ==============================
+        // SELECT OPERATOR
+        // ==============================
+
+        function chooseOperator(selectedOperator) {
+
+            if (currentValue === "Error") {
+                return;
+            }
+
+            if (operator !== null && !waitingForNewValue) {
+                calculate();
+            }
+
+            previousValue = parseFloat(currentValue);
+
+            operator = selectedOperator;
+
+            waitingForNewValue = true;
+        }
+
+
+        // ==============================
+        // CALCULATE
+        // ==============================
+
+        function calculate() {
+
+            if (
+                operator === null ||
+                previousValue === null ||
+                currentValue === "Error"
+            ) {
+                return;
+            }
+
+            const current = parseFloat(currentValue);
+
+            let result;
+
+
+            switch (operator) {
+
+                case "+":
+
+                    result = previousValue + current;
+
+                    break;
+
+
+                case "−":
+
+                    result = previousValue - current;
+
+                    break;
+
+
+                case "×":
+
+                    result = previousValue * current;
+
+                    break;
+
+
+                case "÷":
+
+                    if (current === 0) {
+
+                        currentValue = "Error";
+
+                        previousValue = null;
+
+                        operator = null;
+
+                        waitingForNewValue = true;
+
+                        updateDisplay();
+
+                        return;
+                    }
+
+                    result = previousValue / current;
+
+                    break;
+
+            }
+
+
+            // Prevent extremely long floating point numbers
+            if (Number.isFinite(result)) {
+
+                result = parseFloat(result.toPrecision(12));
+
+            }
+
+
+            currentValue = String(result);
+
+            previousValue = null;
+
+            operator = null;
+
+            waitingForNewValue = true;
+
+            updateDisplay();
+        }
+
+
+        // ==============================
+        // CLEAR CALCULATOR
+        // ==============================
+
+        function clearCalculator() {
+
+            currentValue = "0";
+
+            previousValue = null;
+
+            operator = null;
+
+            waitingForNewValue = false;
+
+            updateDisplay();
+        }
+
+
+        // ==============================
+        // PLUS / MINUS
+        // ==============================
+
+        function toggleSign() {
+
+            if (
+                currentValue === "0" ||
+                currentValue === "Error"
+            ) {
+                return;
+            }
+
+            currentValue = String(
+                parseFloat(currentValue) * -1
+            );
+
+            updateDisplay();
+        }
+
+
+        // ==============================
+        // PERCENTAGE
+        // ==============================
+
+        function percentage() {
+
+            if (currentValue === "Error") {
+                return;
+            }
+
+            currentValue = String(
+                parseFloat(currentValue) / 100
+            );
+
+            updateDisplay();
+        }
+
+
+        // ==============================
+        // BUTTON EVENTS
+        // ==============================
+
+        buttons.forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const value = button.textContent;
+
+
+                // Numbers
+                if (!isNaN(value)) {
+
+                    inputNumber(value);
+
+                }
+
+
+                // Decimal
+                else if (value === ".") {
+
+                    inputDecimal();
+
+                }
+
+
+                // Clear
+                else if (value === "AC") {
+
+                    clearCalculator();
+
+                }
+
+
+                // Plus / Minus
+                else if (value === "+/-") {
+
+                    toggleSign();
+
+                }
+
+
+                // Percentage
+                else if (value === "%") {
+
+                    percentage();
+
+                }
+
+
+                // Operators
+                else if (
+                    value === "+" ||
+                    value === "−" ||
+                    value === "×" ||
+                    value === "÷"
+                ) {
+
+                    chooseOperator(value);
+
+                }
+
+
+                // Equals
+                else if (value === "=") {
+
+                    calculate();
+
+                }
+
+            });
+
+        });
+
+
+        // ==============================
+        // START DISPLAY
+        // ==============================
+
+        updateDisplay();
+
+    </script>
+
+</body>
+</html>
